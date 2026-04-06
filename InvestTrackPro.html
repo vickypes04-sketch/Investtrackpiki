@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="theme-color" content="#0a0e1a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="InvestTrack"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="description" content="Aplikasi tracking portofolio investasi dengan auto rebalance, pie chart, dan planning bulanan"/>
+<title>InvestTrack Pro</title>
+<link rel="manifest" href="#" id="manifest-link"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0e1a;--surface:#111827;--surface2:#1a2035;--border:#1e2840;--border2:#2a3550;
+  --green:#00E5A0;--blue:#00B8FF;--red:#FF6B6B;--yellow:#FFD93D;--purple:#C77DFF;--orange:#FF9500;
+  --text:#e8eaf0;--text2:#8a9ab5;--muted:#5a6680;--dark:#3d4f6e;
+  --nav-h:64px;--header-h:56px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:430px;margin:0 auto;position:relative;overflow:hidden}
+
+/* HEADER */
+.header{height:var(--header-h);background:rgba(13,17,32,.95);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:relative;z-index:50}
+.header-logo{font-family:'Syne',sans-serif;font-size:17px;font-weight:900;background:linear-gradient(90deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-sub{font-size:9px;color:var(--dark);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:10px}
+.header-profile{text-align:right}
+.header-profile span{display:block;font-size:9px;color:var(--muted)}
+.header-profile strong{font-size:11px;color:var(--green);font-weight:700}
+.btn-add{background:linear-gradient(135deg,var(--green),#00c284);color:#000;border:none;border-radius:10px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+
+/* SCROLLABLE CONTENT */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:14px 14px 80px;scroll-behavior:smooth}
+.content::-webkit-scrollbar{display:none}
+
+/* BOTTOM NAV */
+.nav{height:var(--nav-h);background:rgba(13,17,32,.97);border-top:1px solid var(--border);display:flex;flex-shrink:0;position:relative;z-index:50;safe-area-inset-bottom:env(safe-area-inset-bottom);padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:var(--muted);font-size:9px;font-weight:700;cursor:pointer;transition:color .2s;border-top:2px solid transparent;font-family:'DM Sans',sans-serif;padding-top:4px}
+.nav-btn.active{color:var(--green);border-top-color:var(--green)}
+.nav-btn .nav-ico{font-size:18px;line-height:1}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:13px}
+.card-title{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:12px}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#0d1e3d 0%,#111827 60%,#0a0f1e 100%);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:13px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50px;right:-50px;width:200px;height:200px;background:radial-gradient(circle,rgba(0,229,160,.1) 0%,transparent 70%);border-radius:50%}
+.hero-lbl{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;margin-bottom:5px}
+.hero-val{font-family:'Syne',sans-serif;font-size:32px;font-weight:900;color:#fff;letter-spacing:-1px;margin-bottom:12px;position:relative}
+.hero-pnl{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:800}
+.hero-pnl.pos{background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.3);color:var(--green)}
+.hero-pnl.neg{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);color:var(--red)}
+
+/* STAT GRID */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.stat-card{background:var(--surface);border-radius:14px;padding:14px;border:1px solid}
+.stat-lbl{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px}
+.stat-val{font-size:17px;font-weight:800;line-height:1.2}
+.stat-sub{font-size:11px;font-weight:600;margin-top:2px;opacity:.85}
+
+/* PIE */
+#pie-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#pie-canvas-wrap{flex-shrink:0}
+.legend{flex:1;min-width:120px}
+.legend-item{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-right:7px}
+.legend-name{font-size:11px;font-weight:600;color:var(--text2)}
+.legend-pct{font-size:12px;font-weight:800}
+
+/* FILTER CHIPS */
+.chips{display:flex;gap:7px;overflow-x:auto;margin-bottom:13px;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;padding:6px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--surface2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.chip.active{border-color:var(--green);background:rgba(0,229,160,.12);color:var(--green)}
+
+/* ASSET CARD */
+.asset-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:10px}
+.asset-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:13px}
+.asset-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.asset-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:5px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.asset-actions{display:flex;gap:6px}
+.action-btn{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;transition:opacity .2s}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.stat-mini-lbl{font-size:8px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px}
+.stat-mini-val{font-size:11px;font-weight:800;line-height:1.2}
+.stat-mini-sub{font-size:9px;opacity:.75}
+
+/* MINI BAR */
+.mini-bar{height:5px;background:var(--surface2);border-radius:3px;margin-top:7px;position:relative;overflow:hidden}
+.mini-bar-target{position:absolute;height:100%;background:#2a3550;border-radius:3px}
+.mini-bar-fill{position:absolute;height:100%;border-radius:3px;transition:width .5s}
+.mini-bar-marker{position:absolute;width:2px;height:100%;background:rgba(255,255,255,.45);top:0;transform:translateX(-50%)}
+.bar-labels{display:flex;justify-content:space-between;margin-top:4px}
+.bar-label{font-size:9px;color:var(--dark)}
+
+/* ALLOC BAR */
+.alloc-row{margin-bottom:13px}
+.alloc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.alloc-left{display:flex;align-items:center;gap:6px;flex:1;flex-wrap:wrap}
+.alloc-bar{height:7px;background:var(--surface2);border-radius:4px;overflow:hidden;position:relative}
+.alloc-bar-fill{position:absolute;height:100%;border-radius:4px;transition:width .6s}
+.alloc-bar-marker{position:absolute;width:2px;height:100%;background:rgba(255,255,255,.45);transform:translateX(-50%)}
+
+/* SUGGESTION CARD */
+.sugg{border-radius:14px;border:1px solid;padding:13px 14px;margin-bottom:9px}
+.sugg.buy{border-color:rgba(0,229,160,.3);background:rgba(0,229,160,.06)}
+.sugg.sell{border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.06)}
+
+/* PLANNING */
+.plan-row{padding:12px 0;border-bottom:1px solid var(--border)}
+.plan-row:last-child{border-bottom:none}
+.proj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.proj-card{border-radius:13px;border:1px solid rgba(0,229,160,.25);background:rgba(0,229,160,.05);padding:12px;text-align:center}
+.proj-mo{font-size:9px;color:var(--muted);font-weight:700;margin-bottom:5px}
+.proj-val{font-size:12px;font-weight:800;color:#fff;line-height:1.3}
+.proj-gain{font-size:10px;color:var(--green);font-weight:700;margin-top:3px}
+
+/* RISK BTNS */
+.risk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.risk-btn{padding:12px 6px;border-radius:13px;border:1.5px solid var(--border2);background:var(--surface2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .2s;font-family:'DM Sans',sans-serif}
+.risk-btn.active{border-color:var(--green);background:rgba(0,229,160,.1);color:var(--green)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal-box{background:var(--surface);border-radius:22px 22px 0 0;padding:20px 18px 32px;width:100%;max-width:430px;border:1px solid var(--border);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-handle{width:38px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px}
+.modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;margin-bottom:18px}
+.field-label{display:block;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.field-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:11px 13px;color:var(--text);font-size:14px;outline:none;font-family:'DM Sans',sans-serif;margin-bottom:12px}
+.field-input:focus{border-color:var(--green)}
+.type-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.type-chip{padding:7px 11px;border-radius:10px;border:1.5px solid var(--border2);background:var(--surface2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px;font-family:'DM Sans',sans-serif;transition:all .2s}
+.type-chip.active{border-color:var(--green);background:rgba(0,229,160,.12);color:var(--green)}
+
+/* CONFIRM */
+.confirm-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px 22px;max-width:320px;width:90%;text-align:center}
+
+/* INSTALL BANNER */
+.install-banner{background:linear-gradient(135deg,rgba(0,229,160,.12),rgba(0,184,255,.08));border:1px solid rgba(0,229,160,.3);border-radius:16px;padding:14px 16px;margin-bottom:13px;display:flex;align-items:center;gap:12px}
+.install-banner-icon{font-size:28px;flex-shrink:0}
+.install-banner-btn{background:linear-gradient(135deg,var(--green),#00c284);color:#000;border:none;border-radius:9px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:'DM Sans',sans-serif}
+
+/* DOWNLOAD SECTION */
+.dl-card{background:linear-gradient(135deg,#0d2040,#111827);border:1px solid rgba(0,229,160,.25);border-radius:18px;padding:20px}
+.dl-step{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+.dl-step:last-child{border-bottom:none}
+.dl-num{width:26px;height:26px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);color:var(--green);font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dl-text{font-size:12px;color:var(--text2);line-height:1.6}
+.dl-text strong{color:var(--text);display:block;margin-bottom:2px}
+.copy-btn{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--green);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:700}
+
+/* SCREEN TRANSITIONS */
+.screen{animation:fadeIn .18s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* TOASTS */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1e2840;border:1px solid var(--green);color:var(--green);padding:9px 18px;border-radius:30px;font-size:12px;font-weight:700;z-index:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:40px 20px}
+.empty-ico{font-size:48px;margin-bottom:12px}
+.empty-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;margin-bottom:8px}
+.empty-desc{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+
+/* UTILS */
+.green{color:var(--green)} .red{color:var(--red)} .blue{color:var(--blue)} .yellow{color:var(--yellow)} .purple{color:var(--purple)}
+.flex{display:flex} .flex-center{display:flex;align-items:center} .flex-between{display:flex;justify-content:space-between;align-items:center}
+.gap8{gap:8px} .gap10{gap:10px} .gap12{gap:12px}
+.mb4{margin-bottom:4px} .mb8{margin-bottom:8px} .mb12{margin-bottom:12px} .mb14{margin-bottom:14px} .mb16{margin-bottom:16px}
+.mt8{margin-top:8px} .mt12{margin-top:12px}
+.f10{font-size:10px} .f11{font-size:11px} .f12{font-size:12px} .f13{font-size:13px}
+.fw7{font-weight:700} .fw8{font-weight:800} .fw9{font-weight:900}
+.muted{color:var(--muted)} .text2{color:var(--text2)} .dark{color:var(--dark)}
+.text-right{text-align:right} .text-center{text-align:center}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-logo">InvestTrack Pro</div>
+      <div class="header-sub">Portofolio Investasi Cerdas</div>
+    </div>
+    <div class="header-right">
+      <div class="header-profile">
+        <span>Profil Risiko</span>
+        <strong id="hdr-profile">⚖️ Moderat</strong>
+      </div>
+      <button class="btn-add" onclick="openModal()">+ Aset</button>
+    </div>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="setTab('dashboard')" id="nav-dashboard">
+      <span class="nav-ico">◈</span>Dashboard
+    </button>
+    <button class="nav-btn" onclick="setTab('portfolio')" id="nav-portfolio">
+      <span class="nav-ico">💼</span>Portofolio
+    </button>
+    <button class="nav-btn" onclick="setTab('rebalance')" id="nav-rebalance">
+      <span class="nav-ico">⟳</span>Rebalance
+    </button>
+    <button class="nav-btn" onclick="setTab('planning')" id="nav-planning">
+      <span class="nav-ico">📅</span>Planning
+    </button>
+    <button class="nav-btn" onclick="setTab('download')" id="nav-download">
+      <span class="nav-ico">📲</span>Install
+    </button>
+  </nav>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">➕ Tambah Aset Baru</div>
+    <div>
+      <label class="field-label">Nama Aset *</label>
+      <input class="field-input" id="f-name" placeholder="cth: Saham BBCA, Bitcoin, ORI 025"/>
+      <label class="field-label">Kelas Aset *</label>
+      <div class="type-grid" id="type-grid"></div>
+      <label class="field-label">Nilai Saat Ini (Rp) *</label>
+      <input class="field-input" id="f-value" type="number" placeholder="cth: 10000000"/>
+      <label class="field-label">Harga Beli Awal (Rp)</label>
+      <input class="field-input" id="f-buy" type="number" placeholder="cth: 9000000 (opsional)"/>
+      <label class="field-label">Investasi Bulanan (Rp)</label>
+      <input class="field-input" id="f-monthly" type="number" placeholder="cth: 500000 (opsional)"/>
+      <label class="field-label">Catatan</label>
+      <input class="field-input" id="f-notes" placeholder="cth: Target 5 tahun"/>
+      <div style="display:flex;gap:10px;margin-top:6px">
+        <button onclick="closeModal()" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">Batal</button>
+        <button onclick="saveAsset()" style="flex:2;padding:12px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--green),#00c284);color:#000;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif">Simpan Aset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirm-modal" style="display:none;align-items:center;justify-content:center">
+  <div class="confirm-box">
+    <div style="font-size:36px;margin-bottom:12px">🗑️</div>
+    <div id="confirm-msg" style="font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.6"></div>
+    <div style="display:flex;gap:10px">
+      <button onclick="closeConfirm()" style="flex:1;padding:11px;border-radius:10px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">Batal</button>
+      <button onclick="doDelete()" style="flex:1;padding:11px;border-radius:10px;border:none;background:var(--red);color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">✓ Tersimpan</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────
+const PALETTE=['#00E5A0','#00B8FF','#FF6B6B','#FFD93D','#C77DFF','#FF9500','#00F5FF','#FF4081'];
+const AC=[
+  {key:'Saham',emoji:'📊',color:'#00E5A0'},
+  {key:'Obligasi',emoji:'📜',color:'#00B8FF'},
+  {key:'Reksa Dana',emoji:'💼',color:'#FF6B6B'},
+  {key:'Kripto',emoji:'₿',color:'#FFD93D'},
+  {key:'Emas',emoji:'🥇',color:'#C77DFF'},
+  {key:'Properti',emoji:'🏠',color:'#FF9500'},
+  {key:'Deposito',emoji:'🏦',color:'#00F5FF'},
+  {key:'ETF',emoji:'📈',color:'#FF4081'},
+];
+const RISK={
+  konservatif:{label:'Konservatif',emoji:'🛡️',desc:'Fokus preservasi modal, risiko rendah',target:{Saham:10,Obligasi:40,'Reksa Dana':20,Kripto:0,Emas:20,Properti:0,Deposito:10,ETF:0}},
+  moderat:{label:'Moderat',emoji:'⚖️',desc:'Keseimbangan pertumbuhan & keamanan',target:{Saham:30,Obligasi:25,'Reksa Dana':20,Kripto:5,Emas:10,Properti:0,Deposito:5,ETF:5}},
+  agresif:{label:'Agresif',emoji:'🚀',desc:'Maksimalkan pertumbuhan, risiko tinggi',target:{Saham:50,Obligasi:10,'Reksa Dana':15,Kripto:15,Emas:5,Properti:5,Deposito:0,ETF:0}},
+};
+const DEFAULT=[
+  {id:'1',name:'Saham BBRI',type:'Saham',value:25000000,buyPrice:22000000,monthlyAdd:1000000,notes:''},
+  {id:'2',name:'ORI 025',type:'Obligasi',value:15000000,buyPrice:15000000,monthlyAdd:500000,notes:''},
+  {id:'3',name:'Reksa Dana Campuran',type:'Reksa Dana',value:10000000,buyPrice:9000000,monthlyAdd:750000,notes:''},
+  {id:'4',name:'Bitcoin',type:'Kripto',value:8000000,buyPrice:6000000,monthlyAdd:300000,notes:''},
+  {id:'5',name:'Emas Antam',type:'Emas',value:12000000,buyPrice:11000000,monthlyAdd:500000,notes:''},
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────
+let state={
+  assets:load('itp_assets',DEFAULT),
+  risk:load('itp_risk','moderat'),
+  budget:load('itp_budget',3000000),
+  tab:'dashboard',
+  filter:'Semua',
+  editId:null,
+  editType:'Saham',
+  deleteId:null,
+  installPrompt:null,
+};
+
+function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch{return def;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+function persist(){save('itp_assets',state.assets);save('itp_risk',state.risk);save('itp_budget',state.budget);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+// ─── FORMAT ──────────────────────────────────────────────────────────
+function fRp(n){
+  if(!n&&n!==0)return'Rp 0';
+  if(n>=1e9)return`Rp ${(n/1e9).toFixed(2)}M`;
+  if(n>=1e6)return`Rp ${(n/1e6).toFixed(2)}jt`;
+  if(n>=1e3)return`Rp ${(n/1e3).toFixed(1)}rb`;
+  return`Rp ${Math.round(n)}`;
+}
+function fPct(n,d=2){return`${n>=0?'+':''}${n.toFixed(d)}%`;}
+
+// ─── CALCULATIONS ────────────────────────────────────────────────────
+function calcAlloc(){
+  const total=state.assets.reduce((s,a)=>s+(a.value||0),0);
+  const alloc={};
+  state.assets.forEach(a=>{alloc[a.type]=(alloc[a.type]||0)+(a.value||0);});
+  Object.keys(alloc).forEach(k=>{alloc[k]=total>0?(alloc[k]/total)*100:0;});
+  return{alloc,total};
+}
+function calcProjection(months,rate=0.008){
+  const total=state.assets.reduce((s,a)=>s+(a.value||0),0);
+  const mo=state.assets.reduce((s,a)=>s+(a.monthlyAdd||0),0);
+  return total*Math.pow(1+rate,months)+mo*((Math.pow(1+rate,months)-1)/rate);
+}
+function assetInfo(type){return AC.find(a=>a.key===type)||{emoji:'💰',color:'#00E5A0'};}
+
+// ─── PIE CHART ───────────────────────────────────────────────────────
+function drawPie(canvasId,data,size=180){
+  const cv=document.getElementById(canvasId);
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  cv.width=size*dpr; cv.height=size*dpr;
+  cv.style.width=size+'px'; cv.style.height=size+'px';
+  ctx.scale(dpr,dpr);
+  const cx=size/2,cy=size/2,r=size*0.39,ir=size*0.23;
+  const total=data.reduce((s,d)=>s+(d.value||0),0);
+  if(!total){ctx.fillStyle='#1e2840';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();return;}
+  let ang=-Math.PI/2;
+  data.forEach(d=>{
+    const sw=(d.value/total)*Math.PI*2,s=ang;ang+=sw;
+    ctx.beginPath();ctx.moveTo(cx+ir*Math.cos(s),cy+ir*Math.sin(s));
+    ctx.arc(cx,cy,r,s,ang);ctx.arc(cx,cy,ir,ang,s,true);ctx.closePath();
+    ctx.fillStyle=d.color;ctx.fill();
+    if((d.value/total)*100>=5){
+      const mid=s+sw/2,lx=cx+(r+14)*Math.cos(mid),ly=cy+(r+14)*Math.sin(mid);
+      ctx.fillStyle='#fff';ctx.font=`bold ${size*0.055}px DM Sans,sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(((d.value/total)*100).toFixed(1)+'%',lx,ly);
+    }
+  });
+  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(cx,cy,ir,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#5a6680';ctx.font=`${size*0.06}px DM Sans,sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Total',cx,cy-8);
+  ctx.fillStyle='#fff';ctx.font=`bold ${size*0.07}px Syne,sans-serif`;
+  ctx.fillText(fRp(total),cx,cy+10);
+}
+
+// ─── MINI BAR ─────────────────────────────────────────────────────────
+function miniBar(cur,tgt,color){
+  return`<div class="mini-bar">
+    <div class="mini-bar-target" style="width:${Math.min(tgt,100)}%"></div>
+    <div class="mini-bar-fill" style="width:${Math.min(cur,100)}%;background:${color}"></div>
+    ${tgt>0?`<div class="mini-bar-marker" style="left:${Math.min(tgt,100)}%"></div>`:''}
+  </div>`;
+}
+function badge(label,color){return`<span class="badge" style="background:${color}22;color:${color};border:1px solid ${color}44">${label}</span>`;}
+
+// ─── TOAST ────────────────────────────────────────────────────────────
+function toast(msg='✓ Tersimpan'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────
+function buildTypeGrid(){
+  const g=document.getElementById('type-grid');
+  if(!g)return;
+  g.innerHTML=AC.map(a=>`<button class="type-chip${state.editType===a.key?' active':''}" onclick="selectType('${a.key}')">${a.emoji} ${a.key}</button>`).join('');
+}
+function selectType(t){state.editType=t;buildTypeGrid();}
+function openModal(id){
+  state.editId=id||null;
+  const a=id?state.assets.find(x=>x.id===id):null;
+  state.editType=a?a.type:'Saham';
+  document.getElementById('modal-title').textContent=a?'✏️ Edit Aset':'➕ Tambah Aset Baru';
+  document.getElementById('f-name').value=a?a.name:'';
+  document.getElementById('f-value').value=a?a.value:'';
+  document.getElementById('f-buy').value=a?a.buyPrice:'';
+  document.getElementById('f-monthly').value=a?a.monthlyAdd:'';
+  document.getElementById('f-notes').value=a?a.notes:'';
+  buildTypeGrid();
+  document.getElementById('modal').style.display='flex';
+}
+function closeModal(){document.getElementById('modal').style.display='none';}
+function saveAsset(){
+  const name=document.getElementById('f-name').value.trim();
+  const value=+document.getElementById('f-value').value||0;
+  if(!name||!value){toast('⚠️ Nama & nilai wajib diisi');return;}
+  const data={id:state.editId||uid(),name,type:state.editType,value,buyPrice:+document.getElementById('f-buy').value||value,monthlyAdd:+document.getElementById('f-monthly').value||0,notes:document.getElementById('f-notes').value};
+  if(state.editId){state.assets=state.assets.map(a=>a.id===state.editId?data:a);}
+  else{state.assets=[...state.assets,data];}
+  persist();closeModal();toast('✓ Aset tersimpan');render();
+}
+function confirmDelete(id){
+  const a=state.assets.find(x=>x.id===id);
+  state.deleteId=id;
+  document.getElementById('confirm-msg').textContent=`Yakin hapus "${a?.name}"? Data tidak bisa dikembalikan.`;
+  document.getElementById('confirm-modal').style.display='flex';
+}
+function closeConfirm(){document.getElementById('confirm-modal').style.display='none';state.deleteId=null;}
+function doDelete(){
+  if(state.deleteId){state.assets=state.assets.filter(a=>a.id!==state.deleteId);persist();toast('🗑 Aset dihapus');}
+  closeConfirm();render();
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────
+function setTab(t){
+  state.tab=t;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const nb=document.getElementById('nav-'+t);
+  if(nb)nb.classList.add('active');
+  render();
+}
+
+// ─── SCREENS ──────────────────────────────────────────────────────────
+function renderDashboard(){
+  const{alloc,total}=calcAlloc();
+  const totalBuy=state.assets.reduce((s,a)=>s+(a.buyPrice||0),0);
+  const pnl=total-totalBuy,pnlPct=totalBuy>0?(pnl/totalBuy)*100:0;
+  const mo=state.assets.reduce((s,a)=>s+(a.monthlyAdd||0),0);
+  const pieData=AC.map(a=>({name:a.key,value:state.assets.filter(x=>x.type===a.key).reduce((s,x)=>s+x.value,0),color:a.color})).filter(d=>d.value>0);
+  const top=[...state.assets].map(a=>({...a,pp:a.buyPrice>0?((a.value-a.buyPrice)/a.buyPrice)*100:0})).sort((a,b)=>b.pp-a.pp).slice(0,4);
+  const installBanner=state.installPrompt?`<div class="install-banner">
+    <span class="install-banner-icon">📲</span>
+    <div style="flex:1"><div class="f12 fw7 mb4">Install sebagai App HP</div><div class="f11 muted">Tambahkan ke home screen untuk akses cepat</div></div>
+    <button class="install-banner-btn" onclick="triggerInstall()">Install</button>
+  </div>`:'';
+
+  return`<div class="screen">
+  ${installBanner}
+  <div class="hero">
+    <div class="hero-lbl">TOTAL PORTOFOLIO</div>
+    <div class="hero-val">${fRp(total)}</div>
+    <div class="flex-center gap8">
+      <div class="hero-pnl ${pnl>=0?'pos':'neg'}">${pnl>=0?'▲':'▼'} ${fRp(Math.abs(pnl))} (${fPct(pnlPct)})</div>
+      <span class="f11 muted">${RISK[state.risk].emoji} ${RISK[state.risk].label}</span>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card" style="border-color:#00B8FF22">
+      <div class="stat-lbl">Modal Awal</div>
+      <div class="stat-val blue">${fRp(totalBuy)}</div>
+    </div>
+    <div class="stat-card" style="border-color:${pnl>=0?'#00E5A0':'#FF6B6B'}22">
+      <div class="stat-lbl">P&L Total</div>
+      <div class="stat-val ${pnl>=0?'green':'red'}">${fRp(Math.abs(pnl))}</div>
+      <div class="stat-sub ${pnl>=0?'green':'red'}">${fPct(pnlPct)}</div>
+    </div>
+    <div class="stat-card" style="border-color:#C77DFF22">
+      <div class="stat-lbl">Jumlah Aset</div>
+      <div class="stat-val purple">${state.assets.length}</div>
+    </div>
+    <div class="stat-card" style="border-color:#FFD93D22">
+      <div class="stat-lbl">Rutin/Bulan</div>
+      <div class="stat-val yellow">${fRp(mo)}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Alokasi Portofolio</div>
+    <div id="pie-wrap" style="display:flex;align-items:center;gap:14px">
+      <div style="flex-shrink:0"><canvas id="pie-main"></canvas></div>
+      <div class="legend" style="flex:1;min-width:110px">${pieData.map(d=>`
+        <div class="legend-item">
+          <div style="display:flex;align-items:center;flex:1">
+            <div class="legend-dot" style="background:${d.color}"></div>
+            <span class="legend-name">${d.name}</span>
+          </div>
+          <div>
+            <div class="legend-pct" style="color:${d.color}">${total>0?((d.value/total)*100).toFixed(1):0}%</div>
+            <div class="f10 muted">${fRp(d.value)}</div>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏆 Performa Terbaik</div>
+    ${top.length===0?'<div class="muted f12 text-center" style="padding:16px 0">Belum ada aset</div>':top.map((a,i)=>{
+      const p=a.value-a.buyPrice,info=assetInfo(a.type);
+      return`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;${i<top.length-1?'border-bottom:1px solid var(--border)':''}">
+        <div class="flex-center gap10">
+          <span style="font-size:20px">${['🥇','🥈','🥉','🎖️'][i]}</span>
+          <div style="width:34px;height:34px;border-radius:10px;background:${info.color}22;display:flex;align-items:center;justify-content:center;font-size:16px">${info.emoji}</div>
+          <div><div class="f13 fw7">${a.name}</div><div class="f10 muted">${a.type}</div></div>
+        </div>
+        <div class="text-right">
+          <div class="f13 fw8 ${p>=0?'green':'red'}">${p>=0?'+':''}${fRp(p)}</div>
+          <div class="f11 ${p>=0?'green':'red'}">${fPct(a.pp)}</div>
+        </div>
+      </div>`;}).join('')}
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ Aksi Cepat</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+      ${[{e:'💼',l:'Kelola Aset',t:'portfolio',c:'var(--green)'},{e:'⟳',l:'Auto Rebalance',t:'rebalance',c:'var(--blue)'},{e:'📅',l:'Planning Bulanan',t:'planning',c:'var(--yellow)'},{e:'📲',l:'Download App',t:'download',c:'var(--purple)'}]
+        .map(q=>`<button onclick="setTab('${q.t}')" style="padding:13px 10px;border-radius:13px;border:1px solid ${q.c}44;background:${q.c}11;color:${q.c};font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;justify-content:center;font-family:'DM Sans',sans-serif"><span style="font-size:18px">${q.e}</span>${q.l}</button>`).join('')}
+    </div>
+  </div>
+</div>`;
+}
+
+function renderPortfolio(){
+  const{alloc,total}=calcAlloc();
+  const tgt=RISK[state.risk].target;
+  const filters=['Semua',...AC.map(a=>a.key)];
+  const filtered=state.filter==='Semua'?state.assets:state.assets.filter(a=>a.type===state.filter);
+  return`<div class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+    <div class="f14 fw8">${state.assets.length} Aset</div>
+    <button onclick="openModal()" style="padding:8px 16px;border-radius:11px;border:none;background:linear-gradient(135deg,var(--green),#00c284);color:#000;font-size:12px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif">+ Tambah Aset</button>
+  </div>
+  <div class="chips">${filters.map(f=>{const i=AC.find(a=>a.key===f);return`<button class="chip${state.filter===f?' active':''}" onclick="setFilter('${f}')">${i?i.emoji+' ':''}${f}</button>`;}).join('')}</div>
+  ${filtered.length===0?`<div class="empty"><div class="empty-ico">📭</div><div class="empty-title">Belum Ada Aset</div><div class="empty-desc">Tambahkan aset untuk mulai tracking portofolio investasi Anda</div><button onclick="openModal()" style="padding:12px 22px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--green),#00c284);color:#000;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif">+ Tambah Aset Pertama</button></div>`:
+  filtered.map(a=>{
+    const pnl=a.value-a.buyPrice,pp=a.buyPrice>0?((a.value-a.buyPrice)/a.buyPrice)*100:0;
+    const pct=total>0?(a.value/total)*100:0,t=tgt[a.type]||0,info=assetInfo(a.type);
+    return`<div class="asset-card">
+      <div class="asset-header">
+        <div class="flex-center gap10">
+          <div class="asset-icon" style="background:${info.color}22;border:1px solid ${info.color}44">${info.emoji}</div>
+          <div><div class="asset-name">${a.name}</div>${badge(a.type,info.color)}</div>
+        </div>
+        <div class="asset-actions">
+          <button class="action-btn blue" onclick="openModal('${a.id}')">✏️</button>
+          <button class="action-btn red" onclick="confirmDelete('${a.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div><div class="stat-mini-lbl">Nilai</div><div class="stat-mini-val" style="color:#fff">${fRp(a.value)}</div></div>
+        <div><div class="stat-mini-lbl">Beli</div><div class="stat-mini-val text2">${fRp(a.buyPrice)}</div></div>
+        <div><div class="stat-mini-lbl">P&L</div><div class="stat-mini-val ${pnl>=0?'green':'red'}">${pnl>=0?'+':''}${fRp(pnl)}</div><div class="stat-mini-sub ${pnl>=0?'green':'red'}">${fPct(pp)}</div></div>
+        <div><div class="stat-mini-lbl">Alokasi</div><div class="stat-mini-val" style="color:${info.color}">${pct.toFixed(1)}%</div><div class="stat-mini-sub muted">/ ${t}%</div></div>
+      </div>
+      ${miniBar(pct,t,info.color)}
+      <div class="bar-labels"><span>Rutin/bln: ${fRp(a.monthlyAdd)}</span><span>Target: ${t}%</span></div>
+      ${a.notes?`<div style="margin-top:8px;font-size:11px;color:var(--text2);font-style:italic">📝 ${a.notes}</div>`:''}
+    </div>`;}).join('')}
+</div>`;
+}
+
+function renderRebalance(){
+  const{alloc,total}=calcAlloc();
+  const prof=RISK[state.risk];
+  const sugg=AC.map(a=>({type:a.key,cur:alloc[a.key]||0,tgt:prof.target[a.key]||0,diff:(alloc[a.key]||0)-(prof.target[a.key]||0),color:a.color,emoji:a.emoji})).filter(s=>Math.abs(s.diff)>1).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+  return`<div class="screen">
+  <div class="card">
+    <div class="card-title">🎯 Profil Risiko</div>
+    <div class="risk-grid">${Object.entries(RISK).map(([k,v])=>`<button class="risk-btn${state.risk===k?' active':''}" onclick="setRisk('${k}')"><span style="font-size:22px">${v.emoji}</span>${v.label}</button>`).join('')}</div>
+    <div class="f12 text2" style="line-height:1.6">${prof.desc}</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Alokasi Aktual vs Target</div>
+    <div style="display:flex;gap:14px;margin-bottom:13px;font-size:11px;color:var(--muted)"><span>▬ Aktual &nbsp;|&nbsp; garis putih = Target</span></div>
+    ${AC.map(a=>{
+      const cur=alloc[a.key]||0,t=prof.target[a.key]||0;
+      if(cur===0&&t===0)return'';
+      const diff=cur-t,ok=Math.abs(diff)<=1;
+      return`<div class="alloc-row">
+        <div class="alloc-top">
+          <div class="alloc-left">
+            <div style="width:8px;height:8px;border-radius:50%;background:${a.color};flex-shrink:0"></div>
+            <span class="f12 fw7 text2">${a.key}</span>
+            ${ok?badge('✓ OK','#00E5A0'):diff>0?badge(`▼ -${diff.toFixed(1)}%`,'#FF6B6B'):badge(`▲ +${Math.abs(diff).toFixed(1)}%`,'#00E5A0')}
+          </div>
+          <div class="flex-center gap8"><span class="f13 fw8" style="color:${a.color}">${cur.toFixed(1)}%</span><span class="f11 muted">/ ${t}%</span></div>
+        </div>
+        <div class="alloc-bar">
+          <div class="alloc-bar-fill" style="width:${Math.min(cur,100)}%;background:${a.color}"></div>
+          ${t>0?`<div class="alloc-bar-marker" style="left:${Math.min(t,100)}%"></div>`:''}
+        </div>
+      </div>`;}).join('')}
+  </div>
+
+  <div class="card">
+    <div class="card-title">💡 Saran Rebalance Otomatis</div>
+    ${sugg.length===0?`<div class="text-center" style="padding:20px 0"><div style="font-size:40px;margin-bottom:10px">✅</div><div class="f14 fw8 green mb8">Portofolio Sudah Seimbang!</div><div class="f12 muted">Alokasi sesuai profil ${prof.label}</div></div>`:
+    sugg.map(s=>{
+      const buy=s.diff<0,amt=Math.abs(s.diff/100)*total;
+      return`<div class="sugg ${buy?'buy':'sell'}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="flex-center gap10">
+            <span style="font-size:20px">${s.emoji}</span>
+            <div>
+              <div class="f13 fw8 ${buy?'green':'red'}">${buy?'▲ BELI':'▼ JUAL'} ${s.type}</div>
+              <div class="f11 muted mt4">${s.cur.toFixed(1)}% saat ini → target ${s.tgt}%</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="f14 fw9 ${buy?'green':'red'}">${fRp(amt)}</div>
+            <div class="f10 muted mt4">${Math.abs(s.diff).toFixed(1)}% selisih</div>
+          </div>
+        </div>
+      </div>`;}).join('')}
+  </div>
+
+  <div class="card">
+    <div class="card-title">📈 Target Alokasi — ${prof.label}</div>
+    <div style="text-align:center"><canvas id="pie-target"></canvas></div>
+  </div>
+</div>`;
+}
+
+function renderPlanning(){
+  const{alloc,total}=calcAlloc();
+  const prof=RISK[state.risk];
+  const plan=AC.map(a=>{
+    const cur=alloc[a.key]||0,t=prof.target[a.key]||0,gap=t-cur;
+    const sug=gap>0?Math.max(0,Math.round((gap/100*state.budget)/1000)*1000):0;
+    return{...a,cur,t,gap,sug};
+  }).filter(p=>p.t>0);
+  const totalAlloc=plan.reduce((s,p)=>s+p.sug,0);
+  const mo=state.assets.reduce((s,a)=>s+(a.monthlyAdd||0),0);
+  return`<div class="screen">
+  <div class="card">
+    <div class="card-title">💰 Anggaran Investasi Bulanan</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:13px">
+      <input type="number" value="${state.budget}" oninput="setBudget(this.value)" style="flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:11px 13px;color:var(--text);font-size:14px;outline:none;font-family:'DM Sans',sans-serif"/>
+      <div><div class="f16 fw9 green">${fRp(state.budget)}</div><div class="f10 muted">per bulan</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+      <div style="background:var(--surface2);border-radius:12px;padding:12px"><div class="f10 muted fw7 mb4">KOMITMEN AKTIF</div><div class="f13 fw8">${fRp(mo)}</div></div>
+      <div style="background:var(--surface2);border-radius:12px;padding:12px"><div class="f10 muted fw7 mb4">SISA ANGGARAN</div><div class="f13 fw8 ${state.budget-totalAlloc>=0?'green':'red'}">${fRp(Math.abs(state.budget-totalAlloc))}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📅 Distribusi Investasi Bulan Ini</div>
+    <div class="f12 muted mb14">Profil ${prof.emoji} ${prof.label} — prioritas isi gap terbesar</div>
+    ${plan.map((p,i)=>{
+      const pct=state.budget>0?(p.sug/state.budget)*100:0;
+      return`<div class="plan-row" ${i===plan.length-1?'style="border-bottom:none"':''}>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px">
+          <div class="flex-center gap10">
+            <span style="font-size:18px">${p.emoji}</span>
+            <div>
+              <div class="f13 fw7 mb4">${p.key}</div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                ${p.gap>0?badge(`Butuh +${p.gap.toFixed(1)}%`,'#00E5A0'):p.gap<-2?badge(`Lebih ${Math.abs(p.gap).toFixed(1)}%`,'#FF6B6B'):badge('✓ Seimbang','#00E5A0')}
+              </div>
+              <div class="f10 dark mt4">${p.cur.toFixed(1)}% aktual → ${p.t}% target</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="f14 fw9" style="color:${p.sug>0?p.color:'var(--muted)'}">${p.sug>0?fRp(p.sug):'—'}</div>
+            ${p.sug>0?`<div class="f10 muted mt4">${pct.toFixed(0)}% anggaran</div>`:''}
+          </div>
+        </div>
+        ${p.sug>0?`<div style="height:4px;background:var(--surface2);border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.min(pct,100)}%;background:${p.color};border-radius:3px"></div></div>`:''}
+      </div>`;}).join('')}
+    <div style="margin-top:13px;background:rgba(0,229,160,.07);border:1px solid rgba(0,229,160,.25);border-radius:13px;padding:13px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px"><span class="f12 fw7 green">Total Dialokasikan</span><span class="f14 fw9 green">${fRp(totalAlloc)}</span></div>
+      <div style="height:4px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-bottom:5px"><div style="height:100%;width:${Math.min(state.budget>0?totalAlloc/state.budget*100:0,100)}%;background:linear-gradient(90deg,var(--green),#00c284);border-radius:3px"></div></div>
+      <div class="f10 muted">${state.budget>0?((totalAlloc/state.budget)*100).toFixed(0):0}% dari anggaran dialokasikan</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📈 Proyeksi Pertumbuhan</div>
+    <div class="f11 muted mb12" style="font-style:italic">*Asumsi return 0.8%/bln + investasi rutin ${fRp(mo)}/bln</div>
+    <div class="proj-grid">${[[3,'3 Bln'],[6,'6 Bln'],[12,'1 Thn'],[24,'2 Thn'],[60,'5 Thn'],[120,'10 Thn']].map(([m,l])=>{
+      const p=calcProjection(m),g=p-total;
+      return`<div class="proj-card"><div class="proj-mo">${l}</div><div class="proj-val">${fRp(p)}</div><div class="proj-gain">+${fRp(g)}</div></div>`;}).join('')}</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">💡 Tips Investasi Cerdas</div>
+    ${[{e:'🎯',t:'Dollar Cost Averaging',d:`Investasikan ${fRp(state.budget)}/bulan secara konsisten tanpa peduli kondisi pasar.`},{e:'⚖️',t:'Diversifikasi',d:`Portofolio tersebar di ${Object.keys(calcAlloc().alloc).filter(k=>calcAlloc().alloc[k]>0).length} kelas aset.`},{e:'🔄',t:'Rebalance Tiap Kuartal',d:'Review setiap 3 bulan agar alokasi tetap sesuai profil risiko.'},{e:'📈',t:'Reinvestasi Keuntungan',d:'Jangan cairkan profit — biarkan compound interest bekerja jangka panjang.'},{e:'🏦',t:'Dana Darurat Dulu',d:'Pastikan 3-6 bulan pengeluaran aman sebelum investasi agresif.'}].map((tip,i)=>`<div style="display:flex;gap:12px;padding:11px 0;${i<4?'border-bottom:1px solid var(--border)':''}"><span style="font-size:20px;flex-shrink:0">${tip.e}</span><div><div class="f13 fw7 mb4">${tip.t}</div><div class="f12 text2" style="line-height:1.6">${tip.d}</div></div></div>`).join('')}
+  </div>
+</div>`;
+}
+
+function renderDownload(){
+  const ua=navigator.userAgent.toLowerCase();
+  const isAndroid=ua.includes('android'),isIOS=ua.includes('iphone')||ua.includes('ipad');
+  const isInstalled=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+  return`<div class="screen">
+  <div style="background:linear-gradient(135deg,#0d2040,#111827);border:1px solid rgba(0,229,160,.25);border-radius:18px;padding:20px;margin-bottom:13px;text-align:center">
+    <div style="font-size:52px;margin-bottom:12px">📲</div>
+    <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:900;margin-bottom:8px;background:linear-gradient(90deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent">InvestTrack Pro</div>
+    <div class="f12 muted" style="line-height:1.6;margin-bottom:16px">Install aplikasi ini ke home screen HP Anda untuk akses seperti app native — fullscreen, offline, dan ikon di layar utama.</div>
+    ${isInstalled
+      ?`<div style="background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.3);border-radius:12px;padding:12px;color:var(--green);font-size:13px;font-weight:700">✅ Aplikasi sudah terinstall!</div>`
+      :state.installPrompt
+        ?`<button onclick="triggerInstall()" style="width:100%;padding:14px;border-radius:13px;border:none;background:linear-gradient(135deg,var(--green),#00c284);color:#000;font-size:15px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:8px">📲 Install Sekarang</button>`
+        :''}
+  </div>
+
+  ${isAndroid?`<div class="card">
+    <div class="card-title">🤖 Panduan Install — Android (Chrome)</div>
+    <div class="dl-card">
+      ${[
+        ['Buka di Chrome','Pastikan Anda membuka halaman ini menggunakan browser <strong>Google Chrome</strong> di HP Android.'],
+        ['Tap menu ⋮','Ketuk tombol tiga titik (⋮) di pojok kanan atas browser Chrome.'],
+        ['Pilih "Add to Home screen"','Pilih opsi <strong>"Add to Home screen"</strong> atau <strong>"Tambahkan ke layar utama"</strong>.'],
+        ['Konfirmasi install','Ketuk <strong>"Add"</strong> atau <strong>"Tambahkan"</strong> pada dialog konfirmasi yang muncul.'],
+        ['Buka dari home screen','Ikon InvestTrack Pro kini muncul di layar utama HP Anda — ketuk untuk membuka seperti app biasa!'],
+      ].map(([t,d],i)=>`<div class="dl-step"><div class="dl-num">${i+1}</div><div class="dl-text"><strong>${t}</strong>${d}</div></div>`).join('')}
+    </div>
+  </div>`:''}
+
+  ${isIOS?`<div class="card">
+    <div class="card-title">🍎 Panduan Install — iPhone / iPad (Safari)</div>
+    <div class="dl-card">
+      ${[
+        ['Buka di Safari','Pastikan Anda menggunakan browser <strong>Safari</strong> bawaan iPhone/iPad (bukan Chrome atau Firefox).'],
+        ['Tap tombol Share','Ketuk ikon <strong>Share</strong> (kotak dengan panah ke atas) di bagian bawah browser Safari.'],
+        ['Pilih "Add to Home Screen"','Scroll ke bawah dan pilih <strong>"Add to Home Screen"</strong> atau <strong>"Tambahkan ke Layar Utama"</strong>.'],
+        ['Beri nama & konfirmasi','Edit nama jika perlu, lalu ketuk <strong>"Add"</strong> di pojok kanan atas.'],
+        ['Buka dari home screen','Ikon InvestTrack Pro muncul di home screen — ketuk untuk pengalaman fullscreen!'],
+      ].map(([t,d],i)=>`<div class="dl-step"><div class="dl-num">${i+1}</div><div class="dl-text"><strong>${t}</strong>${d}</div></div>`).join('')}
+    </div>
+  </div>`:''}
+
+  ${!isAndroid&&!isIOS?`<div class="card">
+    <div class="card-title">💻 Panduan Install — Desktop / PC</div>
+    <div class="dl-card">
+      ${[['Chrome/Edge','Klik ikon install (⊕) di address bar kanan, atau buka menu → "Install InvestTrack Pro".'],['Semua Browser','Bookmark halaman ini dan akses kapan saja dari browser Anda.']].map(([t,d],i)=>`<div class="dl-step"><div class="dl-num">${i+1}</div><div class="dl-text"><strong>${t}</strong>${d}</div></div>`).join('')}
+    </div>
+  </div>`:''}
+
+  <div class="card">
+    <div class="card-title">🔗 Bagikan Aplikasi Ini</div>
+    <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:12px">
+      <div class="f11 muted fw7 mb8">LINK APLIKASI</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="app-url" class="f12" style="flex:1;word-break:break-all;color:var(--green)">${window.location.href}</div>
+        <button class="copy-btn" onclick="copyLink()">📋 Copy</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+      <button onclick="shareApp()" style="padding:11px;border-radius:11px;border:1px solid rgba(0,229,160,.3);background:rgba(0,229,160,.08);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">📤 Share Link</button>
+      <button onclick="window.print&&window.print()" style="padding:11px;border-radius:11px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">🖨️ Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ℹ️ Tentang InvestTrack Pro</div>
+    ${[['💾 Penyimpanan Data','Data tersimpan otomatis di HP Anda (localStorage). Tidak perlu login, tidak dikirim ke server.'],['📶 Mode Offline','Bekerja tanpa koneksi internet setelah pertama kali dibuka.'],['🔒 Privasi','Semua data 100% tersimpan di device Anda sendiri.'],['🔄 Update Otomatis','App diperbarui otomatis saat ada koneksi internet.']].map(([t,d])=>`<div class="flex-center gap12" style="padding:10px 0;border-bottom:1px solid var(--border)"><span style="font-size:18px">${t.slice(0,2)}</span><div><div class="f12 fw7 mb4">${t.slice(3)}</div><div class="f11 text2" style="line-height:1.5">${d}</div></div></div>`).join('')}
+  </div>
+</div>`;
+}
+
+// ─── ACTIONS ──────────────────────────────────────────────────────────
+function setFilter(f){state.filter=f;render();}
+function setRisk(r){state.risk=r;persist();document.getElementById('hdr-profile').textContent=`${RISK[r].emoji} ${RISK[r].label}`;render();}
+function setBudget(v){state.budget=+v||0;persist();}
+function copyLink(){
+  navigator.clipboard?.writeText(window.location.href).then(()=>toast('✓ Link disalin!')).catch(()=>{
+    const t=document.getElementById('app-url');const r=document.createRange();r.selectNode(t);window.getSelection().removeAllRanges();window.getSelection().addRange(r);document.execCommand('copy');toast('✓ Link disalin!');
+  });
+}
+function shareApp(){
+  if(navigator.share){navigator.share({title:'InvestTrack Pro',text:'Aplikasi tracking portofolio investasi cerdas',url:window.location.href}).catch(()=>{});}
+  else{copyLink();}
+}
+async function triggerInstall(){
+  if(state.installPrompt){await state.installPrompt.prompt();const r=await state.installPrompt.userChoice;if(r.outcome==='accepted'){state.installPrompt=null;toast('✅ App berhasil diinstall!');render();}}
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────
+function render(){
+  const c=document.getElementById('content');
+  const screens={dashboard:renderDashboard,portfolio:renderPortfolio,rebalance:renderRebalance,planning:renderPlanning,download:renderDownload};
+  c.innerHTML=(screens[state.tab]||renderDashboard)();
+  c.scrollTop=0;
+  // Draw pie charts after render
+  requestAnimationFrame(()=>{
+    if(state.tab==='dashboard'){
+      const pieData=AC.map(a=>({name:a.key,value:state.assets.filter(x=>x.type===a.key).reduce((s,x)=>s+x.value,0),color:a.color})).filter(d=>d.value>0);
+      drawPie('pie-main',pieData,170);
+    }
+    if(state.tab==='rebalance'){
+      const prof=RISK[state.risk];
+      const tPie=AC.map(a=>({name:a.key,value:prof.target[a.key]||0,color:a.color})).filter(d=>d.value>0);
+      drawPie('pie-target',tPie,200);
+    }
+  });
+}
+
+// ─── PWA / INSTALL ────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();state.installPrompt=e;render();});
+window.addEventListener('appinstalled',()=>{state.installPrompt=null;toast('✅ Berhasil diinstall!');render();});
+
+// ─── SERVICE WORKER ───────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  const swCode=`
+    const CACHE='itp-v1';
+    const URLS=['/'];
+    self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(URLS))));
+    self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('/')))));
+  `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+
+// ─── MANIFEST INJECTION ───────────────────────────────────────────────
+const manifest={name:'InvestTrack Pro',short_name:'InvestTrack',description:'Aplikasi tracking portofolio investasi',start_url:'/',display:'standalone',background_color:'#0a0e1a',theme_color:'#0a0e1a',orientation:'portrait',icons:[{src:`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%230a0e1a' rx='100'/><text y='.9em' font-size='400' x='56'>📊</text></svg>`,sizes:'512x512',type:'image/svg+xml'}]};
+const mBlob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+const mURL=URL.createObjectURL(mBlob);
+document.getElementById('manifest-link').href=mURL;
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+document.getElementById('hdr-profile').textContent=`${RISK[state.risk].emoji} ${RISK[state.risk].label}`;
+render();
+</script>
+</body>
+</html>
